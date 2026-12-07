@@ -12,10 +12,23 @@ jobs:
 
       - name: Unzip project
         run: |
+          rm -rf app
           unzip -o "salatmaroc (7).zip" -d app
+          echo "=== BEFORE ==="
           ls -la app
-          if [ -d "app/salatmaroc" ]; then mv app/salatmaroc/* app/; fi
+          # إلا كان كاين مجلد واحد لداخل، طلع المحتوى ديالو للفوق
+          while [ $(ls -1 app | wc -l) -eq 1 ] && [ -d "app/$(ls -1 app)" ]; do
+            INNER=$(ls -1 app)
+            echo "Moving up from $INNER"
+            mv "app/$INNER"/* app/ 2>/dev/null || true
+            mv "app/$INNER"/.[!.]* app/ 2>/dev/null || true
+            rmdir "app/$INNER" || true
+          done
+          echo "=== AFTER ==="
           ls -la app
+          echo "=== FIND ANDROID ==="
+          find app -maxdepth 3 -name "android" -type d
+          find app -maxdepth 3 -name "package.json"
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -29,18 +42,17 @@ jobs:
           java-version: 21
 
       - name: Build APK
-        working-directory: app
         run: |
-          npm install
-          cd android && chmod +x gradlew && ./gradlew assembleRelease
+          ls -la app
+          npm --prefix app install
+          cd app/android && chmod +x gradlew && ./gradlew assembleRelease
 
       - name: Find APK
         run: |
           echo "=== ALL APK/AAB ==="
           find . -name "*.apk" -o -name "*.aab" | head -n 50
-          echo "=== OUTPUTS ==="
-          ls -R app/android/app/build/outputs || true
-          ls -R app/android/app/build || true
+          echo "=== BUILD FOLDERS ==="
+          find app -type d -name "outputs" | head -n 20
 
       - name: Create Release with APK only
         run: |
