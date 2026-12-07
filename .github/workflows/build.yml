@@ -35,11 +35,18 @@ jobs:
           cd android && chmod +x gradlew && ./gradlew assembleRelease
 
       - name: Find APK
-        run: find app -name "*.apk" -type f
+        run: |
+          echo "=== ALL APK/AAB ==="
+          find . -name "*.apk" -o -name "*.aab" | head -n 50
+          echo "=== OUTPUTS ==="
+          ls -R app/android/app/build/outputs || true
+          ls -R app/android/app/build || true
 
       - name: Create Release with APK only
         run: |
-          APK=$(find app -name "*.apk" -type f | head -n 1)
+          APK=$(find . -name "*.apk" -type f | head -n 1)
+          echo "Found APK: $APK"
+          if [ -z "$APK" ]; then echo "NO APK FOUND"; exit 1; fi
           cp "$APK" ./app-release.apk
           gh release create "v1.0-${{ github.run_number }}" ./app-release.apk --title "Salat Maroc v1.0" --notes "APK only"
         env:
